@@ -353,6 +353,7 @@ const newTaskDate = document.getElementById('new-task-date');
 const newTaskNotes = document.getElementById('new-task-notes');
 const newTaskCancel = document.getElementById('new-task-cancel');
 const newTaskSave = document.getElementById('new-task-save');
+const generateRevisionBtn = document.getElementById('generate-revision-btn');
 const newTaskEstimatedDuration = document.getElementById('new-task-estimated-duration');
 const newTaskDurationSwitch = document.getElementById('new-task-duration-switch');
 const newTaskDurationMin = document.getElementById('new-task-duration-min');
@@ -1900,6 +1901,75 @@ if (!subject_id) {
     await store.addTasks([newTask]);
     newTaskModal.style.display = 'none';
   });
+    generateRevisionBtn?.addEventListener('click', async () => {
+  const subject_id = newTaskSubject.value;
+  const dateVal = newTaskDate.value;
+
+  if (!subject_id) {
+    alert('Please select a subject');
+    return;
+  }
+
+  if (!dateVal) {
+    alert('Please enter an exam date');
+    return;
+  }
+
+  const subject = store.subjects.find(s => s.id === subject_id);
+  const subjectName = subject ? subject.name : 'Study';
+
+  const today = new Date();
+  const examDate = new Date(dateVal);
+
+  const revisionTasks = [];
+
+  for (let i = 3; i < 15; i += 3) {
+    const revisionDate = new Date(today);
+    revisionDate.setDate(today.getDate() + i);
+
+    if (revisionDate >= examDate) break;
+
+    revisionTasks.push({
+      title: `${subjectName} Revision Session`,
+      subject_id,
+      due_at: revisionDate.toISOString(),
+      notes: 'Auto-generated revision task',
+      priority: 'medium',
+      status: 'Not Started',
+      archived: 0,
+      estimated_duration: 60,
+      is_estimated_duration_min: 1,
+      labels: ['revision']
+    });
+  }
+
+  const finalRevision = new Date(examDate);
+  finalRevision.setDate(examDate.getDate() - 1);
+
+  if (finalRevision > today) {
+    revisionTasks.push({
+      title: `${subjectName} Final Revision`,
+      subject_id,
+      due_at: finalRevision.toISOString(),
+      notes: 'Final revision before exam',
+      priority: 'high',
+      status: 'Not Started',
+      archived: 0,
+      estimated_duration: 120,
+      is_estimated_duration_min: 1,
+      labels: ['revision', 'final']
+    });
+  }
+
+  if (revisionTasks.length === 0) {
+    alert('No revision sessions could be generated.');
+    return;
+  }
+
+  await store.addTasks(revisionTasks);
+  alert(`${revisionTasks.length} revision tasks generated!`);
+  newTaskModal.style.display = 'none';
+});
 
 
 addItemsBtn.addEventListener('click', () => {
